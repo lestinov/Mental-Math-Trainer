@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kognitives Training</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #0a1628;
+    --blue: #1a3a6e;
+    --accent: #2563eb;
+    --accent-bright: #3b82f6;
+    --gold: #f59e0b;
+    --gold-light: #fbbf24;
+    --white: #ffffff;
+    --off-white: #f0f4ff;
+    --grey-cell: #1e2d45;
+    --grey-cell-border: #2a3f60;
+    --white-cell: #ffffff;
+    --text-dark: #0a1628;
+    --text-muted: #64748b;
+    --success: #10b981;
+    --error: #ef4444;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--navy);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 60% 50% at 20% 30%, rgba(37,99,235,0.15) 0%, transparent 60%),
+      radial-gradient(ellipse 40% 40% at 80% 70%, rgba(245,158,11,0.08) 0%, transparent 50%);
+    pointer-events: none;
+  }
+
+  /* ─── SCREEN WRAPPER ─── */
+  .screen {
+    display: none;
+    width: 100%;
+    max-width: 560px;
+    padding: 20px;
+    animation: fadeIn 0.4s ease;
+  }
+  .screen.active { display: block; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ─── CARD ─── */
+  .card {
+    background: white;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 24px 80px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.05);
+  }
+
+  .card-header {
+    background: var(--blue);
+    padding: 18px 24px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .card-header h2 {
+    color: white;
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+  }
+
+  .header-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--gold);
+    animation: pulse-dot 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse-dot {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.6; transform: scale(0.8); }
+  }
+
+  .card-body {
+    padding: 28px 28px 24px;
+    color: var(--text-dark);
+    font-size: 14.5px;
+    line-height: 1.7;
+  }
+
+  .card-body p { margin-bottom: 12px; }
+  .card-body p:last-of-type { margin-bottom: 0; }
+
+  .highlight {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .example-box {
+    background: #f0f6ff;
+    border-left: 3px solid var(--accent);
+    border-radius: 0 8px 8px 0;
+    padding: 12px 16px;
+    margin: 14px 0;
+    font-size: 13.5px;
+  }
+
+  .example-box strong { display: block; color: var(--blue); margin-bottom: 4px; }
+
+  .card-footer {
+    padding: 0 28px 24px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+
+  /* ─── BUTTONS ─── */
+  .btn {
+    padding: 11px 28px;
+    border: none;
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    letter-spacing: 0.3px;
+  }
+
+  .btn-primary {
+    background: var(--gold);
+    color: #1a1200;
+    box-shadow: 0 4px 14px rgba(245,158,11,0.35);
+  }
+  .btn-primary:hover {
+    background: var(--gold-light);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(245,158,11,0.45);
+  }
+  .btn-primary:active { transform: translateY(0); }
+
+  .btn-secondary {
+    background: transparent;
+    color: var(--accent);
+    border: 1.5px solid var(--accent);
+  }
+  .btn-secondary:hover { background: #eff6ff; }
+
+  /* ─── GAME SCREEN ─── */
+  #game-screen .card-body {
+    padding: 20px 20px 16px;
+  }
+
+  .score-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+
+  .score-badge {
+    background: var(--off-white);
+    border-radius: 20px;
+    padding: 4px 14px;
+    font-weight: 600;
+    color: var(--blue);
+    font-size: 13px;
+  }
+
+  .round-indicator {
+    display: flex;
+    gap: 5px;
+  }
+
+  .round-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: #d1d5db;
+    transition: background 0.3s;
+  }
+  .round-dot.done { background: var(--success); }
+  .round-dot.active { background: var(--accent); }
+
+  /* ─── GRID ─── */
+  .grid-container {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin: 0 auto;
+    max-width: 340px;
+  }
+
+  .cell {
+    aspect-ratio: 1;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'DM Mono', monospace;
+    font-size: 28px;
+    font-weight: 500;
+    transition: all 0.2s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .cell.grey {
+    background: var(--grey-cell);
+    border: 1.5px solid var(--grey-cell-border);
+    color: transparent;
+  }
+
+  .cell.white {
+    background: #ffffff;
+    border: 2px solid #c5d4f0;
+    color: var(--text-dark);
+    box-shadow: 0 2px 12px rgba(37,99,235,0.1);
+  }
+
+  .cell.white.active-cell {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(37,99,235,0.15), 0 2px 12px rgba(37,99,235,0.2);
+  }
+
+  .cell.white.flash {
+    animation: cellFlash 0.15s ease;
+  }
+
+  @keyframes cellFlash {
+    0% { background: #fff; }
+    50% { background: #dbeafe; }
+    100% { background: #fff; }
+  }
+
+  .cell.white.answer-cell {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 3px rgba(245,158,11,0.2);
+  }
+
+  .cell-content {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .cell-content.show {
+    animation: popIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  @keyframes popIn {
+    0% { transform: scale(0.4); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  .cell-content.hide {
+    animation: popOut 0.2s ease forwards;
+  }
+
+  @keyframes popOut {
+    0% { transform: scale(1); opacity: 1; }
+    100% { transform: scale(0.4); opacity: 0; }
+  }
+
+  .op-number {
+    font-size: 22px;
+    font-weight: 600;
+  }
+
+  .op-plus { color: var(--success); }
+  .op-minus { color: var(--error); }
+
+  /* question mark */
+  .q-mark {
+    font-size: 32px;
+    color: var(--gold);
+    font-weight: 700;
+    animation: qPulse 0.8s ease-in-out infinite alternate;
+  }
+
+  @keyframes qPulse {
+    from { transform: scale(1); }
+    to { transform: scale(1.1); }
+  }
+
+  /* ─── STATUS TEXT ─── */
+  .status-text {
+    text-align: center;
+    margin-top: 18px;
+    font-size: 13.5px;
+    color: var(--text-muted);
+    min-height: 24px;
+    transition: all 0.3s;
+    font-weight: 500;
+  }
+
+  .status-text.highlight-status {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  /* ─── ANSWER INPUT ─── */
+  .answer-section {
+    margin-top: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    animation: fadeIn 0.4s ease;
+  }
+
+  .answer-prompt {
+    font-size: 14px;
+    color: var(--text-dark);
+    text-align: center;
+    font-weight: 500;
+  }
+
+  .answer-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .num-btn {
+    width: 44px; height: 44px;
+    border-radius: 8px;
+    border: 1.5px solid #d1d5db;
+    background: white;
+    font-family: 'DM Mono', monospace;
+    font-size: 18px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    color: var(--text-dark);
+  }
+  .num-btn:hover {
+    border-color: var(--accent);
+    background: #eff6ff;
+    color: var(--accent);
+    transform: translateY(-1px);
+  }
+  .num-btn:active { transform: translateY(0); }
+  .num-btn.selected {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: white;
+    box-shadow: 0 4px 12px rgba(37,99,235,0.3);
+  }
+
+  .submit-row {
+    display: flex;
+    gap: 10px;
+  }
+
+  /* ─── FEEDBACK ─── */
+  .feedback-card {
+    text-align: center;
+    padding: 8px 0;
+  }
+
+  .feedback-icon {
+    font-size: 52px;
+    margin-bottom: 12px;
+    display: block;
+    animation: bounceIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  @keyframes bounceIn {
+    0% { transform: scale(0); }
+    100% { transform: scale(1); }
+  }
+
+  .feedback-title {
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .feedback-title.correct { color: var(--success); }
+  .feedback-title.wrong { color: var(--error); }
+
+  .feedback-detail {
+    font-size: 14px;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+  }
+
+  .calc-chain {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: #f0f6ff;
+    border-radius: 8px;
+    padding: 10px 18px;
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    color: var(--blue);
+    margin-top: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .calc-step { color: var(--accent); font-weight: 600; }
+
+  /* ─── FINAL SCORE ─── */
+  .final-score {
+    text-align: center;
+    padding: 10px 0;
+  }
+
+  .score-circle {
+    width: 100px; height: 100px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--blue), var(--accent-bright));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 18px;
+    box-shadow: 0 8px 30px rgba(37,99,235,0.35);
+    animation: bounceIn 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .score-num {
+    font-size: 28px;
+    font-weight: 700;
+    color: white;
+    font-family: 'DM Mono', monospace;
+    line-height: 1;
+  }
+
+  .score-label-sm {
+    font-size: 11px;
+    color: rgba(255,255,255,0.7);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .final-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text-dark);
+    margin-bottom: 6px;
+  }
+
+  .final-sub {
+    font-size: 14px;
+    color: var(--text-muted);
+  }
+
+  /* progress bar during play */
+  .progress-track {
+    height: 3px;
+    background: #e2e8f0;
+    border-radius: 99px;
+    margin-bottom: 18px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent-bright));
+    border-radius: 99px;
+    transition: width 0.5s ease;
+  }
+
+  /* top label */
+  .field-labels {
+    display: flex;
+    justify-content: space-around;
+    font-size: 11.5px;
+    color: var(--text-muted);
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    font-weight: 600;
+    max-width: 340px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════ INTRO SCREEN ══════════════════ -->
+<div class="screen active" id="intro-screen">
+  <div class="card">
+    <div class="card-header">
+      <div class="header-dot"></div>
+      <h2>Instruktion</h2>
+    </div>
+    <div class="card-body">
+      <p>Bei den folgenden Aufgaben siehst du jeweils <strong>9 Felder</strong>. Zwei davon sind weiss. In diesen weissen Feldern tauchen kurz nacheinander zwei Zahlen <span class="highlight">(1 bis 9)</span> auf und verschwinden wieder.</p>
+      <p><strong>Merke dir beide Zahlen</strong> – das sind deine <em>Startzahlen</em> für zwei separate Rechnungen.</p>
+      <div class="example-box">
+        <strong>Rechnung oberes Feld:</strong>
+        Startzahl war <span class="highlight">8</span>, danach folgte <span class="highlight">−3</span> → Zwischenergebnis = <strong>5</strong>
+        <br><br>
+        <strong>Rechnung unteres Feld:</strong>
+        Startzahl war <span class="highlight">2</span>, danach folgte <span class="highlight">+1</span> → Zwischenergebnis = <strong>3</strong>
+      </div>
+      <p>Am Ende steht in einem Feld ein <strong style="color:var(--gold)">?</strong> – gib das letzte Zwischenergebnis für dieses Feld ein.</p>
+      <p style="color:var(--text-muted); font-size:13.5px;">Die Lösung ist immer eine Zahl zwischen 1 und 9.</p>
+    </div>
+    <div class="card-footer">
+      <button class="btn btn-primary" onclick="startGame()">WEITER →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════ GAME SCREEN ══════════════════ -->
+<div class="screen" id="game-screen">
+  <div class="card">
+    <div class="card-header">
+      <div class="header-dot"></div>
+      <h2>Aufgabe <span id="task-num">1</span> / 8</h2>
+    </div>
+    <div class="card-body">
+      <div class="progress-track">
+        <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+      </div>
+
+      <div class="score-bar">
+        <div class="score-badge">✓ <span id="correct-count">0</span> richtig</div>
+        <div class="round-indicator" id="round-dots"></div>
+      </div>
+
+      <div class="field-labels">
+        <span>Oberes Feld</span>
+        <span></span>
+        <span>Unteres Feld</span>
+      </div>
+
+      <div class="grid-container" id="grid"></div>
+
+      <div class="status-text" id="status-text">Bereit…</div>
+
+      <div class="answer-section" id="answer-section" style="display:none">
+        <div class="answer-prompt" id="answer-prompt">Was ist das Zwischenergebnis?</div>
+        <div class="answer-row" id="num-buttons"></div>
+        <div class="submit-row">
+          <button class="btn btn-primary" id="submit-btn" onclick="submitAnswer()" disabled>Bestätigen</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════ FEEDBACK SCREEN ══════════════════ -->
+<div class="screen" id="feedback-screen">
+  <div class="card">
+    <div class="card-header">
+      <div class="header-dot"></div>
+      <h2>Ergebnis</h2>
+    </div>
+    <div class="card-body">
+      <div class="feedback-card" id="feedback-content"></div>
+    </div>
+    <div class="card-footer">
+      <button class="btn btn-secondary" onclick="showGame()">Weiter</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════ FINAL SCREEN ══════════════════ -->
+<div class="screen" id="final-screen">
+  <div class="card">
+    <div class="card-header">
+      <div class="header-dot"></div>
+      <h2>Training abgeschlossen</h2>
+    </div>
+    <div class="card-body">
+      <div class="final-score" id="final-content"></div>
+    </div>
+    <div class="card-footer">
+      <button class="btn btn-secondary" onclick="location.reload()">Nochmal</button>
+      <button class="btn btn-primary" onclick="startGame()">Neu starten</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── CONFIG ──────────────────────────────────────────────────────────────
+const TOTAL_ROUNDS = 11;
+const SHOW_START_MS = 900;     // how long starting number is visible
+const HIDE_GAP_MS  = 400;      // gap between shows
+const SHOW_OP_MS   = 1000;     // how long operation is visible
+const OP_GAP_MS    = 600;
+
+// difficulty ramp: number of extra operations per field per round
+function numOps(round) {
+  if (round < 3) return 1;
+  if (round < 6) return 2;
+  if (round < 9) return 3;
+  return 4;
+}
+
+// ── STATE ────────────────────────────────────────────────────────────────
+let round = 0;
+let correctCount = 0;
+let selectedAnswer = null;
+let currentTask = null;
+
+// cell indices in a 3x3 grid (0-8)
+// White cells: top-center (index 1) and bottom-center (index 7)
+const TOP_IDX    = 1;
+const BOTTOM_IDX = 7;
+
+// ── HELPERS ──────────────────────────────────────────────────────────────
+const rand = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+/** Generate a sequence of operations that keep value in [1,9] */
+function makeOps(start, n) {
+  const ops = [];
+  let cur = start;
+  for (let i = 0; i < n; i++) {
+    // pick sign and amount so result stays in [1,9]
+    const maxAdd = 9 - cur;
+    const maxSub = cur - 1;
+    let sign, amount;
+    if (maxAdd === 0) { sign = -1; }
+    else if (maxSub === 0) { sign = +1; }
+    else { sign = Math.random() < 0.5 ? 1 : -1; }
+    const lim = sign === 1 ? maxAdd : maxSub;
+    amount = rand(1, Math.max(1, lim));
+    ops.push({ sign, amount });
+    cur += sign * amount;
+  }
+  return { ops, final: cur };
+}
+
+/** Build the task object */
+function buildTask(roundIdx) {
+  const n = numOps(roundIdx);
+  const topStart = rand(1, 9);
+  const botStart = rand(1, 9);
+  const top = makeOps(topStart, n);
+  const bot = makeOps(botStart, n);
+  // which field has the ?
+  const questionField = Math.random() < 0.5 ? 'top' : 'bottom';
+  return {
+    topStart, botStart,
+    topOps: top.ops, topFinal: top.final,
+    botOps: bot.ops, botFinal: bot.final,
+    questionField,
+    answer: questionField === 'top' ? top.final : bot.final,
+    n
+  };
+}
+
+// ── UI HELPERS ───────────────────────────────────────────────────────────
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function setStatus(msg, highlight = false) {
+  const el = document.getElementById('status-text');
+  el.textContent = msg;
+  el.className = 'status-text' + (highlight ? ' highlight-status' : '');
+}
+
+function getCellEl(idx) {
+  return document.getElementById(`cell-${idx}`);
+}
+
+function getCellContent(idx) {
+  return document.getElementById(`cc-${idx}`);
+}
+
+/** Flash a value into a white cell */
+async function showInCell(idx, html, className = '') {
+  const cell = getCellEl(idx);
+  const cc   = getCellContent(idx);
+  cell.classList.add('active-cell', 'flash');
+  cc.innerHTML = html;
+  cc.className = 'cell-content show ' + className;
+  await sleep(1);
+}
+
+async function hideCell(idx) {
+  const cc = getCellContent(idx);
+  cc.className = 'cell-content hide';
+  await sleep(230);
+  cc.innerHTML = '';
+  cc.className = 'cell-content';
+  const cell = getCellEl(idx);
+  cell.classList.remove('active-cell');
+}
+
+// ── BUILD GRID ───────────────────────────────────────────────────────────
+function buildGrid() {
+  const g = document.getElementById('grid');
+  g.innerHTML = '';
+  for (let i = 0; i < 9; i++) {
+    const isWhite = i === TOP_IDX || i === BOTTOM_IDX;
+    const div = document.createElement('div');
+    div.className = `cell ${isWhite ? 'white' : 'grey'}`;
+    div.id = `cell-${i}`;
+    const cc = document.createElement('div');
+    cc.className = 'cell-content';
+    cc.id = `cc-${i}`;
+    div.appendChild(cc);
+    g.appendChild(div);
+  }
+}
+
+// ── ROUND DOTS ───────────────────────────────────────────────────────────
+function buildDots() {
+  const c = document.getElementById('round-dots');
+  c.innerHTML = '';
+  for (let i = 0; i < TOTAL_ROUNDS; i++) {
+    const d = document.createElement('div');
+    d.className = 'round-dot' + (i < round ? ' done' : i === round ? ' active' : '');
+    d.id = `dot-${i}`;
+    c.appendChild(d);
+  }
+}
+
+function updateDot(r, cls) {
+  const d = document.getElementById(`dot-${r}`);
+  if (d) d.className = 'round-dot ' + cls;
+}
+
+// ── MAIN GAME FLOW ───────────────────────────────────────────────────────
+function startGame() {
+  round = 0;
+  correctCount = 0;
+  document.getElementById('correct-count').textContent = 0;
+  showGame();
+}
+
+async function showGame() {
+  if (round >= TOTAL_ROUNDS) { showFinal(); return; }
+
+  currentTask = buildTask(round);
+  selectedAnswer = null;
+
+  document.getElementById('task-num').textContent = round + 1;
+  document.getElementById('progress-fill').style.width = ((round / TOTAL_ROUNDS) * 100) + '%';
+
+  buildGrid();
+  buildDots();
+
+  document.getElementById('answer-section').style.display = 'none';
+  setStatus('');
+
+  showScreen('game-screen');
+
+  await sleep(600);
+  await runSequence(currentTask);
+}
+
+async function runSequence(task) {
+  // 1. Show starting numbers
+  setStatus('Merke dir die Startzahlen!', true);
+
+  await showInCell(TOP_IDX, task.topStart, 'op-num');
+  await sleep(SHOW_START_MS);
+  await hideCell(TOP_IDX);
+  await sleep(HIDE_GAP_MS);
+
+  await showInCell(BOTTOM_IDX, task.botStart, 'op-num');
+  await sleep(SHOW_START_MS);
+  await hideCell(BOTTOM_IDX);
+  await sleep(HIDE_GAP_MS + 200);
+
+  // 2. Operations – interleaved top/bottom
+  for (let i = 0; i < task.n; i++) {
+    setStatus('Rechne mit!', true);
+
+    const tOp = task.topOps[i];
+    const tSign = tOp.sign === 1 ? '+' : '−';
+    const tClass = tOp.sign === 1 ? 'op-plus' : 'op-minus';
+    await showInCell(TOP_IDX,
+      `<span class="op-number ${tClass}">${tSign}${tOp.amount}</span>`);
+    await sleep(SHOW_OP_MS);
+    await hideCell(TOP_IDX);
+    await sleep(OP_GAP_MS);
+
+    const bOp = task.botOps[i];
+    const bSign = bOp.sign === 1 ? '+' : '−';
+    const bClass = bOp.sign === 1 ? 'op-plus' : 'op-minus';
+    await showInCell(BOTTOM_IDX,
+      `<span class="op-number ${bClass}">${bSign}${bOp.amount}</span>`);
+    await sleep(SHOW_OP_MS);
+    await hideCell(BOTTOM_IDX);
+    await sleep(OP_GAP_MS);
+  }
+
+  // 3. Show question mark in the asked field
+  await sleep(300);
+  const qIdx = task.questionField === 'top' ? TOP_IDX : BOTTOM_IDX;
+  const qCell = getCellEl(qIdx);
+  qCell.classList.add('answer-cell');
+  const qCc = getCellContent(qIdx);
+  qCc.innerHTML = '<span class="q-mark">?</span>';
+  qCc.className = 'cell-content show';
+
+  const fieldName = task.questionField === 'top' ? 'oberen' : 'unteren';
+  setStatus(`Was ist das Ergebnis im ${fieldName} Feld?`);
+
+  // 4. Show input
+  buildAnswerButtons();
+  document.getElementById('answer-section').style.display = 'flex';
+}
+
+// ── ANSWER UI ────────────────────────────────────────────────────────────
+function buildAnswerButtons() {
+  const row = document.getElementById('num-buttons');
+  row.innerHTML = '';
+  for (let n = 1; n <= 9; n++) {
+    const b = document.createElement('button');
+    b.className = 'num-btn';
+    b.textContent = n;
+    b.onclick = () => selectNum(n, b);
+    row.appendChild(b);
+  }
+  document.getElementById('submit-btn').disabled = true;
+  const prompt = task => task.questionField === 'top'
+    ? 'Oberes Feld – Zwischenergebnis?'
+    : 'Unteres Feld – Zwischenergebnis?';
+  document.getElementById('answer-prompt').textContent =
+    prompt(currentTask);
+}
+
+function selectNum(n, btn) {
+  selectedAnswer = n;
+  document.querySelectorAll('.num-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  document.getElementById('submit-btn').disabled = false;
+}
+
+function submitAnswer() {
+  if (selectedAnswer === null) return;
+  const correct = selectedAnswer === currentTask.answer;
+  if (correct) {
+    correctCount++;
+    document.getElementById('correct-count').textContent = correctCount;
+    updateDot(round, 'done');
+  } else {
+    updateDot(round, '');
+  }
+  showFeedback(correct);
+  round++;
+}
+
+// ── FEEDBACK ─────────────────────────────────────────────────────────────
+function showFeedback(correct) {
+  const task = currentTask;
+
+  // Build calc chain string
+  function chain(start, ops) {
+    let parts = [`<span>${start}</span>`];
+    let cur = start;
+    for (const op of ops) {
+      const s = op.sign === 1 ? '+' : '−';
+      const cls = op.sign === 1 ? 'calc-step' : 'calc-step';
+      cur += op.sign * op.amount;
+      parts.push(`<span class="calc-step">${s}${op.amount}</span>`, `<span>${cur}</span>`);
+    }
+    return parts.join(' ');
+  }
+
+  const fieldLabel = task.questionField === 'top' ? 'Oberes Feld' : 'Unteres Feld';
+  const start  = task.questionField === 'top' ? task.topStart  : task.botStart;
+  const ops    = task.questionField === 'top' ? task.topOps    : task.botOps;
+
+  const html = `
+    <span class="feedback-icon">${correct ? '🎯' : '💡'}</span>
+    <div class="feedback-title ${correct ? 'correct' : 'wrong'}">
+      ${correct ? 'Richtig!' : 'Nicht ganz…'}
+    </div>
+    <div class="feedback-detail">
+      ${correct
+        ? `Deine Antwort <strong>${selectedAnswer}</strong> war korrekt.`
+        : `Deine Antwort war <strong>${selectedAnswer}</strong>, die richtige Antwort ist <strong>${task.answer}</strong>.`
+      }
+    </div>
+    <div class="feedback-detail">${fieldLabel}:</div>
+    <div class="calc-chain">${chain(start, ops)}</div>
+  `;
+
+  document.getElementById('feedback-content').innerHTML = html;
+  showScreen('feedback-screen');
+}
+
+// ── FINAL ─────────────────────────────────────────────────────────────────
+function showFinal() {
+  document.getElementById('progress-fill').style.width = '100%';
+
+  const pct = Math.round((correctCount / TOTAL_ROUNDS) * 100);
+  let msg, emoji;
+  if (pct === 100) { msg = 'Perfektes Ergebnis! 🏆'; emoji = '🏆'; }
+  else if (pct >= 75) { msg = 'Sehr gut gemacht!'; emoji = '⭐'; }
+  else if (pct >= 50) { msg = 'Gute Leistung!'; emoji = '👍'; }
+  else { msg = 'Weiter üben!'; emoji = '💪'; }
+
+  document.getElementById('final-content').innerHTML = `
+    <div class="score-circle">
+      <div class="score-num">${correctCount}/${TOTAL_ROUNDS}</div>
+      <div class="score-label-sm">Punkte</div>
+    </div>
+    <div class="final-title">${msg}</div>
+    <div class="final-sub">${pct}% korrekte Antworten</div>
+  `;
+  showScreen('final-screen');
+}
+</script>
+</body>
+</html>
